@@ -1,0 +1,42 @@
+{
+  "name": "a26-5a6-01-chatvardage-mcp",
+  "version": "0.1.0",
+  "description": "Serveur MCP de Chatvardage : gestion des rôles personnalisés par un assistant IA",
+  "private": true,
+  "license": "UNLICENSED",
+  "engines": {
+    "node": ">=22"
+  },
+  "bin": {
+    "chatvardage-mcp": "dist/main.js"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "start": "node dist/main.js",
+    "login": "node dist/main.js login",
+    "logout": "node dist/main.js logout",
+    "format": "prettier --write \"src/**/*.ts\"",
+    "format:check": "prettier --check .",
+    "lint": "eslint \"src/**/*.ts\" --max-warnings=0",
+    "test": "jest --config jest.config.js",
+    "test:cov": "jest --config jest.config.js --coverage"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "@types/jest": "^30.0.0",
+    "@types/node": "^22.20.5",
+    "eslint": "^9.39.5",
+    "eslint-config-prettier": "^10.1.8",
+    "eslint-plugin-prettier": "^5.5.7",
+    "globals": "^16.5.0",
+    "jest": "^30.5.2",
+    "prettier": "^3.10.1",
+    "ts-jest": "^29.4.15",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.74.0"
+  }
+}

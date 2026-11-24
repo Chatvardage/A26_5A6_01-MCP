@@ -1,0 +1,144 @@
+# Chatvardage — Serveur MCP des rôles personnalisés
+
+Serveur [MCP](https://modelcontextprotocol.io) qui permet à un assistant IA (Claude Desktop, Claude Code ou tout client MCP) de consulter et de gérer les **rôles personnalisés** d'un serveur Chatvardage, **au nom de l'utilisateur connecté**.
+
+Le MCP est un client de Chatvardage, comme Electron ou Mobile : il passe uniquement par Serveur-API (`/api/*`) avec le jeton de l'utilisateur. Room-Service applique toutes les règles de permission (hiérarchie des rôles, « on n'accorde que ce qu'on possède », surcharges de salon). Un assistant ne peut donc jamais faire plus que la personne qui l'a connecté. Les règles de travail sont dans [AGENTS.md](AGENTS.md).
+
+## Prérequis
+
+- Node.js 22 ou plus récent.
+- Une pile Chatvardage joignable (par défaut le Gateway local `http://localhost:3000`, voir le dépôt Infra).
+- Un compte Chatvardage dont le courriel est vérifié.
+
+## Installation
+
+```bash
+npm ci
+npm run build
+```
+
+## Connexion
+
+Le mode stdio a besoin d'une session. Elle s'ouvre une fois, dans un terminal :
+
+```bash
+npm run login
+```
+
+Le pseudo (ou le courriel) et le mot de passe sont demandés au terminal ; le mot de passe n'est jamais affiché, ni passé en argument ou en variable d'environnement. Seul le **jeton de rafraîchissement** est conservé, dans `~/.config/chatvardage-mcp/session.json` (dossier 0700, fichier 0600). Le jeton d'accès reste en mémoire et se renouvelle seul ; la session expire 30 jours après la connexion, comme dans les autres clients.
+
+Pour fermer la session et révoquer le jeton :
+
+```bash
+npm run logout
+```
+
+## Utiliser avec un assistant
+
+Remplacer `/chemin/vers` par le chemin du dépôt.
+
+**Claude Code**
+
+```bash
+claude mcp add chatvardage -- node /chemin/vers/A26_5A6_01-MCP/dist/main.js
+```
+
+**Claude Desktop** (`claude_desktop_config.json`)
+
+```json
+{
+  "mcpServers": {
+    "chatvardage": {
+      "command": "node",
+      "args": ["/chemin/vers/A26_5A6_01-MCP/dist/main.js"],
+      "env": { "CHATVARDAGE_API_URL": "http://localhost:3000" }
+    }
+  }
+}
+```
+
+Exemples de demandes : « Liste les rôles du serveur Projet », « Crée un rôle Animateur qui peut gérer les messages », « Donne le rôle VIP à bob », « Cache #staff à tout le monde sauf aux Modérateurs ».
+
+## Configuration
+
+| Variable                      | Défaut                       | Rôle                                                 |
+| ----------------------------- | ---------------------------- | ---------------------------------------------------- |
+| `CHATVARDAGE_API_URL`         | `http://localhost:3000`      | Origine du Gateway (http ou https, sans chemin)      |
+| `CHATVARDAGE_MCP_SESSION_DIR` | `~/.config/chatvardage-mcp/` | Dossier du jeton de rafraîchissement (hors du dépôt) |
+
+Voir [.env.example](.env.example).
+
+## Outils
+
+Les serveurs, rôles, salons et membres s'indiquent par **nom ou identifiant** (`@everyone` pour le rôle de base, salon avec ou sans `#`, membre par pseudo). Les permissions s'écrivent par **nom** : `VOIR_SALON`, `ECRIRE`, `GERER_MESSAGES`, `GERER_SALONS`, `EXPULSER`, `BANNIR`, `INVITER`, `GERER_ROLES`, `GERER_SERVEUR`, `ADMINISTRATEUR`.
+
+| Outil                     | Effet                                                                                               | Annotations            |
+| ------------------------- | --------------------------------------------------------------------------------------------------- | ---------------------- |
+| `list_servers`            | Mes serveurs, mon rôle affiché et mes permissions                                                   | lecture                |
+| `get_server_roles`        | Rôles du plus haut au plus bas, permissions, gérables ou non                                        | lecture                |
+| `get_my_permissions`      | Mes permissions dans un serveur, et dans un salon si demandé                                        | lecture                |
+| `list_members`            | Membres et leurs rôles, par pages de 100                                                            | lecture                |
+| `create_role`             | Crée un rôle juste au-dessus de @everyone                                                           | —                      |
+| `update_role`             | Nom, couleur ou liste complète des permissions                                                      | —                      |
+| `reorder_roles`           | Nouvel ordre, du plus haut au plus bas, sans @everyone                                              | idempotent             |
+| `delete_role`             | Supprime un rôle (pas @everyone), toujours après confirmation                                       | destructif             |
+| `assign_role`             | Donne un rôle à un membre                                                                           | idempotent             |
+| `remove_role`             | Retire un rôle à un membre                                                                          | idempotent, destructif |
+| `set_channel_override`    | Autorise ou refuse `VOIR_SALON`, `ECRIRE`, `GERER_MESSAGES` dans un salon pour un rôle ou un membre | idempotent             |
+| `remove_channel_override` | Retire une surcharge de salon                                                                       | destructif             |
+
+### Confirmation
+
+Une confirmation est demandée avant :
+
+- toute suppression de rôle ;
+- la création, la modification ou l'attribution d'un rôle qui accorde `ADMINISTRATEUR`, `GERER_ROLES` ou `BANNIR` ;
+- un refus de `VOIR_SALON` à `@everyone` (salon caché à tous).
+
+Si le client MCP sait poser une question à l'utilisateur (_elicitation_), c'est lui qui demande et la réponse de l'utilisateur fait foi. Sinon, l'outil répond « Confirmation requise » et ne s'exécute qu'une fois relancé avec `confirm: true`, que l'assistant ne doit envoyer qu'après l'accord explicite de l'utilisateur.
+
+### Erreurs
+
+Un refus de Chatvardage (rôle au-dessus du sien, permission non possédée, élément introuvable) revient comme une erreur d'outil lisible, sans adresse interne ni trace. Une session absente ou expirée demande de relancer `npm run login`.
+
+## Vérifications
+
+```bash
+npm audit --audit-level=high
+npm run lint
+npm run format:check
+npm test
+npm run test:cov
+npm run build
+```
+
+`npm run test:cov` exige 100 % de couverture (instructions, branches, fonctions, lignes). Les tests simulent `fetch` et l'API ; les outils sont testés à travers une vraie session MCP en mémoire (client et serveur du SDK). Seul `src/main.ts`, qui branche le processus, est exclu.
+
+## Structure
+
+```text
+src/
+├── main.ts                  # point d'entrée (sans logique)
+├── cli.ts                   # commandes serve / login / logout
+├── serveur.ts               # création du serveur MCP et liste des outils
+├── config.ts                # variables d'environnement
+├── permissions.ts           # noms ↔ bits (alignés sur Room-Service)
+├── resolution.ts            # noms → identifiants
+├── confirmation.ts          # elicitation ou confirm: true
+├── terminal.ts              # saisie masquée du mot de passe
+├── api/                     # HTTP, session, authentification, routes Chatvardage
+└── outils/                  # un outil MCP par fichier
+```
+
+## Limites connues
+
+- **Transport stdio seulement.** Le transport HTTP (`/mcp` derrière Serveur-API, service `mcp-service` du Compose) reste à faire.
+- **En-tête `X-Client: mcp`** : envoyé à chaque appel, mais Room-Service ne l'enregistre pas encore dans son journal d'audit.
+- **Pas de notifications en direct** : un changement fait ailleurs n'est vu qu'au prochain appel d'outil.
+- **Membres du serveur par défaut** : Room-Service n'en liste que ceux qui ont un rôle ; un membre se retrouve toujours par son pseudo.
+- **Guide Infra** : `A26_5A6_01-Infra/docs/services/MCP.md` reste à écrire.
+- `npm audit` signale encore des avis de gravité modérée dans les outils de test (`glob`, `minimatch`), sans avis `high` ni `critical`.
+
+## Documentation centrale
+
+Infra est la référence du démarrage complet, des architectures et des contrats. Le contrat des rôles est décrit dans [`docs/services/Room-Service.md`](https://github.com/Chatvardage/A26_5A6_01-Infra/blob/feature/role-serveur-custom/docs/services/Room-Service.md) (branche `feature/role-serveur-custom` tant qu’elle n’est pas fusionnée).
