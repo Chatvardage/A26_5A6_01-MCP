@@ -46,7 +46,7 @@ Ne pas déplacer ici les responsabilités des autres microservices.
 4. **Ne jamais décoder ni valider le JWT localement** : le transmettre tel quel. Authentification reste la source de vérité.
 5. **Ne jamais envoyer d'identité fournie par le client** (`x-user-id`, `x-user-role`, `x-internal-token`).
 6. **Permissions par nom dans les outils.** Les entrées et sorties des outils utilisent les noms (`["GERER_MESSAGES", "EXPULSER"]`), jamais des bits bruts. La table nom ↔ bit vit dans un seul fichier (`src/permissions.ts`), qui traduit sans rien décider ; elle doit rester alignée sur Room-Service.
-7. **Confirmation obligatoire** pour `delete_role`, pour toute action qui accorde `ADMINISTRATEUR`, `GERER_ROLES` ou `BANNIR`, et pour toute surcharge qui retire `VOIR_SALON` à `@everyone`. Utiliser l'*elicitation* MCP quand le client la prend en charge, sinon exiger `confirm: true` dans l'appel.
+7. **Confirmation obligatoire** pour `delete_role`, pour toute action qui accorde `ADMINISTRATEUR`, `GERER_ROLES` ou `BANNIR`, et pour toute surcharge qui retire `VOIR_SALON` à `@everyone`. Utiliser l'_elicitation_ MCP quand le client la prend en charge, sinon exiger `confirm: true` dans l'appel.
 8. **Annotations d'outils exactes** : `readOnlyHint` pour les lectures, `destructiveHint` pour les suppressions, `idempotentHint` pour l'attribution et le retrait d'un rôle.
 9. Pas de commentaires dans le code : les explications vont dans le README, le guide du service d'Infra ou ce fichier. Seules restent les directives d'outils (`eslint-disable-next-line`).
 
