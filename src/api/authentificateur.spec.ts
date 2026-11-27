@@ -13,7 +13,7 @@ const session = (refresh: string | null = JETON) => ({
 const corpsSession = (jeton: string, refresh = NOUVEAU) => ({
   jeton,
   refresh_token: refresh,
-  utilisateur: { id: 'u1', pseudo: 'eva' },
+  utilisateur: { id: 'u1', pseudo: 'alice' },
 });
 const creer = (s: ReturnType<typeof session>, fetchFn: jest.Mock) =>
   new Authentificateur('http://api', s as unknown as SessionFichier, fetchFn);
@@ -25,13 +25,13 @@ describe('Authentificateur', () => {
       .fn()
       .mockResolvedValue(reponse(200, corpsSession('jwt1')));
     const auth = creer(s, fetchFn);
-    await expect(auth.connecter('eva', 'secret')).resolves.toEqual({
+    await expect(auth.connecter('alice', 'secret')).resolves.toEqual({
       id: 'u1',
-      pseudo: 'eva',
+      pseudo: 'alice',
     });
     expect(fetchFn.mock.calls[0][0]).toBe('http://api/api/auth/login');
     expect(JSON.parse(fetchFn.mock.calls[0][1].body)).toEqual({
-      identifiant: 'eva',
+      identifiant: 'alice',
       mot_de_passe: 'secret',
     });
     expect(s.ecrire).toHaveBeenCalledWith(NOUVEAU);

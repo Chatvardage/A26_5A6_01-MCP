@@ -24,7 +24,7 @@ describe('cli', () => {
     saisie = {
       demander: jest
         .fn()
-        .mockResolvedValueOnce('eva')
+        .mockResolvedValueOnce('alice')
         .mockResolvedValueOnce('mot-de-passe-1'),
       fermer: jest.fn(),
     };
@@ -43,7 +43,7 @@ describe('cli', () => {
       reponse(200, {
         jeton: 'jwt',
         refresh_token: REFRESH,
-        utilisateur: { id: 'u1', pseudo: 'eva' },
+        utilisateur: { id: 'u1', pseudo: 'alice' },
       }),
     );
     await expect(executer(['login'], deps)).resolves.toBe(0);
@@ -54,7 +54,7 @@ describe('cli', () => {
     );
     expect(saisie.demander).toHaveBeenNthCalledWith(2, 'Mot de passe : ', true);
     expect(saisie.fermer).toHaveBeenCalled();
-    expect(ecrit).toEqual(['Connecté à http://api en tant que eva.']);
+    expect(ecrit).toEqual(['Connecté à http://api en tant que alice.']);
     await expect(new SessionFichier(dossier).lire()).resolves.toBe(REFRESH);
   });
 
@@ -88,6 +88,17 @@ describe('cli', () => {
     await expect(executer(['logout'], deps)).resolves.toBe(0);
     await expect(new SessionFichier(dossier).lire()).resolves.toBeNull();
     expect(ecrit).toEqual(['Session Chatvardage fermée.']);
+  });
+
+  it('status : code 0 avec une session, 3 sans', async () => {
+    await expect(executer(['status'], deps)).resolves.toBe(3);
+    await new SessionFichier(dossier).ecrire(REFRESH);
+    await expect(executer(['status'], deps)).resolves.toBe(0);
+    expect(ecrit).toEqual([
+      'Aucune session Chatvardage : lance « chatvardage-mcp login ».',
+      'Session Chatvardage enregistrée (http://api).',
+    ]);
+    expect(fetchFn).not.toHaveBeenCalled();
   });
 
   it('serve (par défaut) : branche le serveur MCP sur le transport', async () => {

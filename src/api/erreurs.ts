@@ -11,7 +11,7 @@ export class ErreurApi extends Error {
 
 export class ErreurSession extends Error {
   constructor(
-    message = 'Aucune session Chatvardage : lance « chatvardage-mcp login » dans un terminal.',
+    message = 'Aucune session Chatvardage : connecte l’assistant dans l’application (Profil › Assistant IA) ou lance « chatvardage-mcp login ».',
   ) {
     super(message);
     this.name = 'ErreurSession';

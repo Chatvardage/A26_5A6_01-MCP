@@ -19,10 +19,11 @@ export type DependancesCli = {
 };
 
 export const USAGE =
-  'Usage : chatvardage-mcp [serve | login | logout]\n' +
+  'Usage : chatvardage-mcp [serve | login | logout | status]\n' +
   '  serve   démarre le serveur MCP sur stdio (par défaut)\n' +
   '  login   ouvre une session Chatvardage\n' +
-  '  logout  ferme la session et efface le jeton local\n';
+  '  logout  ferme la session et efface le jeton local\n' +
+  '  status  indique si une session est enregistrée (code 0) ou non (code 3)\n';
 
 export function dependancesParDefaut(): DependancesCli {
   return {
@@ -64,6 +65,15 @@ export async function executer(
     await auth.deconnecter();
     deps.ecrire('Session Chatvardage fermée.');
     return 0;
+  }
+  if (commande === 'status') {
+    const connecte = (await new SessionFichier(dossierSession).lire()) !== null;
+    deps.ecrire(
+      connecte
+        ? `Session Chatvardage enregistrée (${apiUrl}).`
+        : 'Aucune session Chatvardage : lance « chatvardage-mcp login ».',
+    );
+    return connecte ? 0 : 3;
   }
   if (commande === 'serve') {
     const api = new Chatvardage(new ClientApi(apiUrl, auth, deps.fetchFn));

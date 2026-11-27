@@ -2,9 +2,9 @@ import { lireConfiguration } from './config';
 
 describe('lireConfiguration', () => {
   it('par défaut : Gateway local et dossier de session dans ~/.config', () => {
-    expect(lireConfiguration({}, '/home/eva')).toEqual({
+    expect(lireConfiguration({}, '/home/alice')).toEqual({
       apiUrl: 'http://localhost:3000',
-      dossierSession: '/home/eva/.config/chatvardage-mcp',
+      dossierSession: '/home/alice/.config/chatvardage-mcp',
     });
   });
 
@@ -15,7 +15,7 @@ describe('lireConfiguration', () => {
           CHATVARDAGE_API_URL: ' https://api.example.test/ ',
           CHATVARDAGE_MCP_SESSION_DIR: ' /tmp/session ',
         },
-        '/home/eva',
+        '/home/alice',
       ),
     ).toEqual({
       apiUrl: 'https://api.example.test',
@@ -32,7 +32,7 @@ describe('lireConfiguration', () => {
     'https://api.example.test/#x',
   ])('refuse %s', (url) => {
     expect(() =>
-      lireConfiguration({ CHATVARDAGE_API_URL: url }, '/home/eva'),
+      lireConfiguration({ CHATVARDAGE_API_URL: url }, '/home/alice'),
     ).toThrow('CHATVARDAGE_API_URL doit être une origine http(s)');
   });
 

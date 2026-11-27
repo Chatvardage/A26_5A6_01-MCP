@@ -27,6 +27,8 @@ npm run login
 
 Le pseudo (ou le courriel) et le mot de passe sont demandés au terminal ; le mot de passe n'est jamais affiché, ni passé en argument ou en variable d'environnement. Seul le **jeton de rafraîchissement** est conservé, dans `~/.config/chatvardage-mcp/session.json` (dossier 0700, fichier 0600). Le jeton d'accès reste en mémoire et se renouvelle seul ; la session expire 30 jours après la connexion, comme dans les autres clients.
 
+`node dist/main.js status` indique si une session est enregistrée (code 0) ou non (code 3), sans appel réseau.
+
 Pour fermer la session et révoquer le jeton :
 
 ```bash
@@ -59,6 +61,17 @@ claude mcp add chatvardage -- node /chemin/vers/A26_5A6_01-MCP/dist/main.js
 
 Exemples de demandes : « Liste les rôles du serveur Projet », « Crée un rôle Animateur qui peut gérer les messages », « Donne le rôle VIP à bob », « Cache #staff à tout le monde sauf aux Modérateurs ».
 
+## Dans l'application de bureau
+
+Les utilisateurs n'ont pas besoin de ce dépôt : l'application Electron embarque le serveur MCP et le lance avec son propre Node (`ELECTRON_RUN_AS_NODE=1`). Sa section **Profil › Assistant IA** ouvre la session (commande `login`, identifiants passés sur stdin), ajoute l'entrée à Claude Desktop et affiche la configuration pour les autres clients. Voir le [README du Frontend](https://github.com/Chatvardage/A26_5A6_01-Frontend#assistant-ia-mcp).
+
+Pour mettre à jour la copie embarquée :
+
+```bash
+npm run bundle                                   # ici : dist/chatvardage-mcp.cjs, un seul fichier sans dépendance
+node scripts/importer-mcp.mjs ../A26_5A6_01-MCP  # dans A26_5A6_01-Frontend
+```
+
 ## Configuration
 
 | Variable                      | Défaut                       | Rôle                                                 |
@@ -81,11 +94,16 @@ Les serveurs, rôles, salons et membres s'indiquent par **nom ou identifiant** (
 | `create_role`             | Crée un rôle juste au-dessus de @everyone                                                           | —                      |
 | `update_role`             | Nom, couleur ou liste complète des permissions                                                      | —                      |
 | `reorder_roles`           | Nouvel ordre, du plus haut au plus bas, sans @everyone                                              | idempotent             |
-| `delete_role`             | Supprime un rôle (pas @everyone), toujours après confirmation                                       | destructif             |
+| `delete_role`             | Supprime un rôle (ni @everyone, ni le Modérateur protégé), toujours après confirmation              | destructif             |
 | `assign_role`             | Donne un rôle à un membre                                                                           | idempotent             |
 | `remove_role`             | Retire un rôle à un membre                                                                          | idempotent, destructif |
 | `set_channel_override`    | Autorise ou refuse `VOIR_SALON`, `ECRIRE`, `GERER_MESSAGES` dans un salon pour un rôle ou un membre | idempotent             |
 | `remove_channel_override` | Retire une surcharge de salon                                                                       | destructif             |
+
+### Règles appliquées par Room-Service
+
+- Le rôle **Modérateur** créé avec chaque serveur est protégé : il peut être renommé ou modifié, mais `delete_role` est refusé, et `remove_role` ne peut pas le retirer au propriétaire, qui le reçoit aussi à chaque transfert de propriété.
+- Les surcharges de salon s'appliquent aussi aux **salons vocaux** : `VOIR_SALON` permet de rejoindre l'appel, `ECRIRE` d'y parler (micro, caméra, écran).
 
 ### Confirmation
 
@@ -110,6 +128,7 @@ npm run format:check
 npm test
 npm run test:cov
 npm run build
+npm run bundle
 ```
 
 `npm run test:cov` exige 100 % de couverture (instructions, branches, fonctions, lignes). Les tests simulent `fetch` et l'API ; les outils sont testés à travers une vraie session MCP en mémoire (client et serveur du SDK). Seul `src/main.ts`, qui branche le processus, est exclu.
@@ -119,7 +138,7 @@ npm run build
 ```text
 src/
 ├── main.ts                  # point d'entrée (sans logique)
-├── cli.ts                   # commandes serve / login / logout
+├── cli.ts                   # commandes serve / login / logout / status
 ├── serveur.ts               # création du serveur MCP et liste des outils
 ├── config.ts                # variables d'environnement
 ├── permissions.ts           # noms ↔ bits (alignés sur Room-Service)
@@ -136,9 +155,10 @@ src/
 - **En-tête `X-Client: mcp`** : envoyé à chaque appel, mais Room-Service ne l'enregistre pas encore dans son journal d'audit.
 - **Pas de notifications en direct** : un changement fait ailleurs n'est vu qu'au prochain appel d'outil.
 - **Membres du serveur par défaut** : Room-Service n'en liste que ceux qui ont un rôle ; un membre se retrouve toujours par son pseudo.
-- **Guide Infra** : `A26_5A6_01-Infra/docs/services/MCP.md` reste à écrire.
+- **Rôle Modérateur non signalé** : `get_server_roles` n'indique pas encore quel rôle est le Modérateur protégé (champ `moderateur` de Room-Service) ; une suppression refusée revient comme erreur d'outil.
+- **Pas de CI** : les vérifications ci-dessous se lancent à la main.
 - `npm audit` signale encore des avis de gravité modérée dans les outils de test (`glob`, `minimatch`), sans avis `high` ni `critical`.
 
 ## Documentation centrale
 
-Infra est la référence du démarrage complet, des architectures et des contrats. Le contrat des rôles est décrit dans [`docs/services/Room-Service.md`](https://github.com/Chatvardage/A26_5A6_01-Infra/blob/feature/role-serveur-custom/docs/services/Room-Service.md) (branche `feature/role-serveur-custom` tant qu’elle n’est pas fusionnée).
+Infra est la référence du démarrage complet, des architectures et des contrats. Le guide du service est [`docs/services/MCP.md`](https://github.com/Chatvardage/A26_5A6_01-Infra/blob/feature/role-serveur-custom/docs/services/MCP.md). Le contrat des rôles est décrit dans [`docs/services/Room-Service.md`](https://github.com/Chatvardage/A26_5A6_01-Infra/blob/feature/role-serveur-custom/docs/services/Room-Service.md) (branche `feature/role-serveur-custom` tant qu’elle n’est pas fusionnée).

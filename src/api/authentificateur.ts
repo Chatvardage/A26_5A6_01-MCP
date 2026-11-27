@@ -70,7 +70,7 @@ export class Authentificateur {
       ) {
         await this.session.effacer();
         throw new ErreurSession(
-          'Session Chatvardage expirée ou révoquée : relance « chatvardage-mcp login ».',
+          'Session Chatvardage expirée ou révoquée : reconnecte l’assistant dans l’application (Profil › Assistant IA) ou relance « chatvardage-mcp login ».',
         );
       }
       throw erreur;

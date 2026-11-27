@@ -14,8 +14,8 @@ describe('creerSaisie', () => {
   it('entrée redirigée : les deux lignes arrivent d’un coup, rien n’est répété', async () => {
     const t = terminal(false);
     const saisie = creerSaisie(t.entree, t.sortie);
-    t.entree.write('  eva  \nsecret-123\n');
-    await expect(saisie.demander('Pseudo : ', false)).resolves.toBe('eva');
+    t.entree.write('  alice  \nsecret-123\n');
+    await expect(saisie.demander('Pseudo : ', false)).resolves.toBe('alice');
     await expect(saisie.demander('Mot de passe : ', true)).resolves.toBe(
       'secret-123',
     );
@@ -27,13 +27,13 @@ describe('creerSaisie', () => {
     const t = terminal(true);
     const saisie = creerSaisie(t.entree, t.sortie);
     const pseudo = saisie.demander('Pseudo : ', false);
-    t.entree.write('eva\r');
-    await expect(pseudo).resolves.toBe('eva');
+    t.entree.write('alice\r');
+    await expect(pseudo).resolves.toBe('alice');
     const motDePasse = saisie.demander('Mot de passe : ', true);
     t.entree.write('secret-123\r');
     await expect(motDePasse).resolves.toBe('secret-123');
     saisie.fermer();
-    expect(t.affiche()).toContain('eva');
+    expect(t.affiche()).toContain('alice');
     expect(t.affiche()).not.toContain('secret');
   });
 
