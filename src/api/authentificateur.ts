@@ -46,15 +46,33 @@ export class Authentificateur {
     return this.renouvellement;
   }
 
-  async deconnecter(): Promise<void> {
+  async deconnecter(): Promise<boolean> {
     const refreshToken = await this.session.lire();
-    if (refreshToken) {
-      await this.poster('/api/auth/logout', {
-        refresh_token: refreshToken,
-      }).catch(() => undefined);
-    }
     await this.session.effacer();
     this.jeton = null;
+    if (refreshToken) {
+      const enAttente = await this.session.lireRevocations();
+      await this.session.ecrireRevocations([...enAttente, refreshToken]);
+    }
+    return (await this.revoquerEnAttente()) === 0;
+  }
+
+  async revoquerEnAttente(): Promise<number> {
+    const restants: string[] = [];
+    for (const jeton of await this.session.lireRevocations()) {
+      try {
+        await this.poster('/api/auth/logout', { refresh_token: jeton });
+      } catch (erreur) {
+        const definitif =
+          erreur instanceof ErreurApi &&
+          erreur.status >= 400 &&
+          erreur.status < 500 &&
+          erreur.status !== 429;
+        if (!definitif) restants.push(jeton);
+      }
+    }
+    await this.session.ecrireRevocations(restants);
+    return restants.length;
   }
 
   private async faireRenouveler(): Promise<string> {

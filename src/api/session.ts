@@ -38,4 +38,37 @@ export class SessionFichier {
   async effacer(): Promise<void> {
     await rm(this.fichier, { force: true });
   }
+
+  get fichierRevocations(): string {
+    return join(this.dossier, 'revocations.json');
+  }
+
+  async lireRevocations(): Promise<string[]> {
+    try {
+      const brut = JSON.parse(
+        await readFile(this.fichierRevocations, 'utf8'),
+      ) as unknown;
+      return Array.isArray(brut)
+        ? brut.filter(
+            (jeton): jeton is string =>
+              typeof jeton === 'string' && FORMAT_JETON.test(jeton),
+          )
+        : [];
+    } catch {
+      return [];
+    }
+  }
+
+  async ecrireRevocations(jetons: string[]): Promise<void> {
+    if (jetons.length === 0) {
+      await rm(this.fichierRevocations, { force: true });
+      return;
+    }
+    await mkdir(this.dossier, { recursive: true, mode: 0o700 });
+    await chmod(this.dossier, 0o700);
+    await writeFile(this.fichierRevocations, JSON.stringify(jetons), {
+      mode: 0o600,
+    });
+    await chmod(this.fichierRevocations, 0o600);
+  }
 }

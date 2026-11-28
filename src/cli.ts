@@ -46,6 +46,7 @@ export async function executer(
     deps.fetchFn,
   );
   const commande = args[0] ?? 'serve';
+  if (commande !== 'logout') await auth.revoquerEnAttente();
   if (commande === 'login') {
     const saisie = deps.saisie();
     try {
@@ -62,9 +63,14 @@ export async function executer(
     }
   }
   if (commande === 'logout') {
-    await auth.deconnecter();
-    deps.ecrire('Session Chatvardage fermée.');
-    return 0;
+    if (await auth.deconnecter()) {
+      deps.ecrire('Session Chatvardage fermée.');
+      return 0;
+    }
+    deps.ecrire(
+      'Session locale effacée, mais Chatvardage est injoignable : la révocation sera réessayée au prochain lancement.',
+    );
+    return 4;
   }
   if (commande === 'status') {
     const connecte = (await new SessionFichier(dossierSession).lire()) !== null;

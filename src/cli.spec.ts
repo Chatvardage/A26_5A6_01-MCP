@@ -90,6 +90,25 @@ describe('cli', () => {
     expect(ecrit).toEqual(['Session Chatvardage fermée.']);
   });
 
+  it('logout hors réseau : code 4, puis révocation réessayée au lancement suivant', async () => {
+    await new SessionFichier(dossier).ecrire(REFRESH);
+    fetchFn.mockRejectedValueOnce(new Error('réseau'));
+    await expect(executer(['logout'], deps)).resolves.toBe(4);
+    await expect(new SessionFichier(dossier).lire()).resolves.toBeNull();
+    expect(ecrit[0]).toContain('révocation sera réessayée');
+    await expect(
+      new SessionFichier(dossier).lireRevocations(),
+    ).resolves.toEqual([REFRESH]);
+    fetchFn.mockResolvedValueOnce(reponse(204));
+    await expect(executer(['status'], deps)).resolves.toBe(3);
+    expect(JSON.parse(fetchFn.mock.calls[1][1].body)).toEqual({
+      refresh_token: REFRESH,
+    });
+    await expect(
+      new SessionFichier(dossier).lireRevocations(),
+    ).resolves.toEqual([]);
+  });
+
   it('status : code 0 avec une session, 3 sans', async () => {
     await expect(executer(['status'], deps)).resolves.toBe(3);
     await new SessionFichier(dossier).ecrire(REFRESH);

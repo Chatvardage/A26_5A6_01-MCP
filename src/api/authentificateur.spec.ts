@@ -5,11 +5,18 @@ import { SessionFichier } from './session';
 
 const JETON = 'b'.repeat(64);
 const NOUVEAU = 'c'.repeat(64);
-const session = (refresh: string | null = JETON) => ({
-  lire: jest.fn().mockResolvedValue(refresh),
-  ecrire: jest.fn().mockResolvedValue(undefined),
-  effacer: jest.fn().mockResolvedValue(undefined),
-});
+const session = (refresh: string | null = JETON) => {
+  let revocations: string[] = [];
+  return {
+    lire: jest.fn().mockResolvedValue(refresh),
+    ecrire: jest.fn().mockResolvedValue(undefined),
+    effacer: jest.fn().mockResolvedValue(undefined),
+    lireRevocations: jest.fn(async () => revocations),
+    ecrireRevocations: jest.fn(async (jetons: string[]) => {
+      revocations = jetons;
+    }),
+  };
+};
 const corpsSession = (jeton: string, refresh = NOUVEAU) => ({
   jeton,
   refresh_token: refresh,
@@ -93,18 +100,38 @@ describe('Authentificateur', () => {
     expect(s.effacer).not.toHaveBeenCalled();
   });
 
-  it('deconnecter : révoque côté serveur puis efface, même si la révocation échoue', async () => {
+  it('deconnecter : efface d’abord la session, puis révoque côté serveur', async () => {
     const s = session();
-    const fetchFn = jest.fn().mockRejectedValue(new Error('réseau'));
-    await creer(s, fetchFn).deconnecter();
+    const fetchFn = jest.fn().mockResolvedValue(reponse(204));
+    await expect(creer(s, fetchFn).deconnecter()).resolves.toBe(true);
     expect(fetchFn.mock.calls[0][0]).toBe('http://api/api/auth/logout');
+    expect(JSON.parse(fetchFn.mock.calls[0][1].body)).toEqual({
+      refresh_token: JETON,
+    });
     expect(s.effacer).toHaveBeenCalled();
+    expect(s.ecrireRevocations).toHaveBeenLastCalledWith([]);
 
     const vide = session(null);
     const sansAppel = jest.fn();
-    await creer(vide, sansAppel).deconnecter();
+    await expect(creer(vide, sansAppel).deconnecter()).resolves.toBe(true);
     expect(sansAppel).not.toHaveBeenCalled();
     expect(vide.effacer).toHaveBeenCalled();
+  });
+
+  it('deconnecter hors réseau : la révocation reste en attente et sera réessayée', async () => {
+    const s = session();
+    const fetchFn = jest.fn().mockRejectedValue(new Error('réseau'));
+    const auth = creer(s, fetchFn);
+    await expect(auth.deconnecter()).resolves.toBe(false);
+    expect(s.effacer).toHaveBeenCalled();
+    expect(s.ecrireRevocations).toHaveBeenLastCalledWith([JETON]);
+    fetchFn.mockResolvedValueOnce(reponse(503, {}));
+    await expect(auth.revoquerEnAttente()).resolves.toBe(1);
+    fetchFn.mockResolvedValueOnce(reponse(429, {}));
+    await expect(auth.revoquerEnAttente()).resolves.toBe(1);
+    fetchFn.mockResolvedValueOnce(reponse(401, {}));
+    await expect(auth.revoquerEnAttente()).resolves.toBe(0);
+    expect(s.ecrireRevocations).toHaveBeenLastCalledWith([]);
   });
 
   it('utilise fetch global par défaut', () => {

@@ -46,4 +46,16 @@ describe('SessionFichier', () => {
     await session.effacer();
     await expect(session.lire()).resolves.toBeNull();
   });
+
+  it('garde les révocations en attente en 0600 et ignore un fichier invalide', async () => {
+    const session = new SessionFichier(join(racine, 'neuf'));
+    await expect(session.lireRevocations()).resolves.toEqual([]);
+    await session.ecrireRevocations([JETON, 'court']);
+    await expect(session.lireRevocations()).resolves.toEqual([JETON]);
+    expect((await stat(session.fichierRevocations)).mode & 0o777).toBe(0o600);
+    await writeFile(session.fichierRevocations, '{}');
+    await expect(session.lireRevocations()).resolves.toEqual([]);
+    await session.ecrireRevocations([]);
+    await expect(stat(session.fichierRevocations)).rejects.toThrow();
+  });
 });
