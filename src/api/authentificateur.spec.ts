@@ -78,6 +78,25 @@ describe('Authentificateur', () => {
     expect(s.ecrire).toHaveBeenCalledWith(NOUVEAU);
   });
 
+  it('session effacée pendant le renouvellement : rien n’est réécrit, le nouveau jeton est révoqué', async () => {
+    const s = session();
+    s.lire.mockResolvedValueOnce(JETON).mockResolvedValue(null);
+    const fetchFn = jest
+      .fn()
+      .mockResolvedValueOnce(reponse(200, corpsSession('jwt1')))
+      .mockResolvedValueOnce(reponse(204));
+    const auth = creer(s, fetchFn);
+    await expect(auth.jetonActuel()).rejects.toThrow(
+      'Session Chatvardage fermée',
+    );
+    expect(s.ecrire).not.toHaveBeenCalled();
+    expect(fetchFn.mock.calls[1][0]).toBe('http://api/api/auth/logout');
+    expect(JSON.parse(fetchFn.mock.calls[1][1].body)).toEqual({
+      refresh_token: NOUVEAU,
+    });
+    expect(s.ecrireRevocations).toHaveBeenLastCalledWith([]);
+  });
+
   it('sans session locale : ErreurSession', async () => {
     const auth = creer(session(null), jest.fn());
     await expect(auth.jetonActuel()).rejects.toBeInstanceOf(ErreurSession);

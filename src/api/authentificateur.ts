@@ -2,6 +2,9 @@ import { ErreurApi, ErreurSession } from './erreurs';
 import { Fetch, requeteHttp } from './http';
 import { SessionFichier } from './session';
 
+const SESSION_FERMEE =
+  'Session Chatvardage fermée : l’usager s’est déconnecté. Reconnecte l’assistant dans l’application (Profil › Assistant IA) ou relance « chatvardage-mcp login ».';
+
 type ReponseSession = {
   jeton: string;
   refresh_token: string;
@@ -34,9 +37,7 @@ export class Authentificateur {
     if (this.jeton === null) return this.renouveler();
     if (await this.session.lire()) return this.jeton;
     this.jeton = null;
-    throw new ErreurSession(
-      'Session Chatvardage fermée : l’usager s’est déconnecté. Reconnecte l’assistant dans l’application (Profil › Assistant IA) ou relance « chatvardage-mcp login ».',
-    );
+    throw new ErreurSession(SESSION_FERMEE);
   }
 
   renouveler(): Promise<string> {
@@ -95,6 +96,15 @@ export class Authentificateur {
         );
       }
       throw erreur;
+    }
+    if ((await this.session.lire()) !== refreshToken) {
+      const enAttente = await this.session.lireRevocations();
+      await this.session.ecrireRevocations([
+        ...enAttente,
+        reponse.refresh_token,
+      ]);
+      await this.revoquerEnAttente();
+      throw new ErreurSession(SESSION_FERMEE);
     }
     await this.enregistrer(reponse);
     return reponse.jeton;
