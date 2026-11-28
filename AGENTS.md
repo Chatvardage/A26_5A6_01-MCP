@@ -1,6 +1,6 @@
 # AGENTS.md — Chatvardage MCP
 
-Règles de travail pour toute personne ou tout agent qui modifie ce dépôt. Le fonctionnement sera décrit dans le `README.md` et dans le guide du service d'Infra (`docs/services/MCP.md`, à créer avec le premier outil).
+Règles de travail pour toute personne ou tout agent qui modifie ce dépôt. Le fonctionnement est décrit dans le `README.md` et dans le guide du service d'Infra (`docs/services/MCP.md`).
 
 ## Contexte du projet
 
@@ -109,7 +109,7 @@ npm run build
 
 Un agent ne doit pas annoncer que le travail est terminé si une de ces vérifications échoue. Il doit corriger l'erreur ou indiquer clairement ce qui bloque.
 
-**Audit des dépendances** : le CI lance `npm audit --audit-level=high` (dépendances de dev comprises). Si un avis `high` ou `critical` sans correctif compatible le bloque, forcer une version corrigée par un `overrides` ciblé dans `package.json` si elle existe ; sinon consigner l'exception dans une section « Limites connues » du README, à créer au besoin (paquet, avis, raison, condition de retrait). Ne pas retirer ni affaiblir l'étape.
+**Audit des dépendances** : `npm audit --audit-level=high` (dépendances de dev comprises) fait partie des vérifications ; le dépôt n'a pas encore de CI, elles se lancent à la main. Si un avis `high` ou `critical` sans correctif compatible le bloque, forcer une version corrigée par un `overrides` ciblé dans `package.json` si elle existe ; sinon consigner l'exception dans une section « Limites connues » du README, à créer au besoin (paquet, avis, raison, condition de retrait). Ne pas retirer ni affaiblir l'étape.
 
 ## Couverture obligatoire
 
@@ -120,7 +120,7 @@ Un agent ne doit pas annoncer que le travail est terminé si une de ces vérific
 ## Lint, style et qualité
 
 - Respecter ESLint et Prettier existants ; garder TypeScript strict, sans `any` dans le code de production.
-- Un outil MCP par fichier dans `src/outils/`, avec son schéma `zod`, ses annotations et ses tests.
+- Un fichier par outil MCP dans `src/outils/` (ou par paire symétrique : donner / retirer un rôle, régler / retirer une surcharge), avec son schéma `zod` et ses annotations ; les helpers communs vivent dans `src/outils/commun.ts`. Les tests des outils passent par une vraie session MCP en mémoire (`src/test-utils/fixtures.ts`).
 - Les appels HTTP passent par un seul client (`src/api/client.ts`) qui ajoute le Bearer, `X-Client` et la gestion des erreurs.
 - Ne pas laisser de code généré, mort ou de dépendances inutilisées.
 
