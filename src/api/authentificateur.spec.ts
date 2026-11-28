@@ -35,8 +35,23 @@ describe('Authentificateur', () => {
       mot_de_passe: 'secret',
     });
     expect(s.ecrire).toHaveBeenCalledWith(NOUVEAU);
+    s.lire.mockResolvedValue(NOUVEAU);
     await expect(auth.jetonActuel()).resolves.toBe('jwt1');
     expect(fetchFn).toHaveBeenCalledTimes(1);
+  });
+
+  it('jetonActuel : refuse le jeton en mémoire si la session locale a été effacée', async () => {
+    const s = session(null);
+    const fetchFn = jest
+      .fn()
+      .mockResolvedValue(reponse(200, corpsSession('jwt1')));
+    const auth = creer(s, fetchFn);
+    await auth.connecter('alice', 'secret');
+    await expect(auth.jetonActuel()).rejects.toThrow(
+      'Session Chatvardage fermée',
+    );
+    expect(fetchFn).toHaveBeenCalledTimes(1);
+    await expect(auth.jetonActuel()).rejects.toBeInstanceOf(ErreurSession);
   });
 
   it('jetonActuel : renouvelle une fois, même en appels simultanés', async () => {

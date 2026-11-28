@@ -30,10 +30,13 @@ export class Authentificateur {
     return reponse.utilisateur;
   }
 
-  jetonActuel(): Promise<string> {
-    return this.jeton !== null
-      ? Promise.resolve(this.jeton)
-      : this.renouveler();
+  async jetonActuel(): Promise<string> {
+    if (this.jeton === null) return this.renouveler();
+    if (await this.session.lire()) return this.jeton;
+    this.jeton = null;
+    throw new ErreurSession(
+      'Session Chatvardage fermée : l’usager s’est déconnecté. Reconnecte l’assistant dans l’application (Profil › Assistant IA) ou relance « chatvardage-mcp login ».',
+    );
   }
 
   renouveler(): Promise<string> {
