@@ -59,7 +59,8 @@ export function creerSaisie(
       sortie.write(question);
       muet = masque;
       try {
-        return (await prochaineLigne()).trim();
+        const ligne = await prochaineLigne();
+        return masque ? ligne : ligne.trim();
       } finally {
         muet = false;
         if (masque) sortie.write('\n');

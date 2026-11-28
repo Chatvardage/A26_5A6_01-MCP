@@ -11,13 +11,13 @@ function terminal(tty: boolean) {
 }
 
 describe('creerSaisie', () => {
-  it('entrée redirigée : les deux lignes arrivent d’un coup, rien n’est répété', async () => {
+  it('entrée redirigée : les deux lignes arrivent d’un coup, rien n’est répété, le mot de passe garde ses espaces', async () => {
     const t = terminal(false);
     const saisie = creerSaisie(t.entree, t.sortie);
-    t.entree.write('  alice  \nsecret-123\n');
+    t.entree.write('  alice  \n secret-123 \n');
     await expect(saisie.demander('Pseudo : ', false)).resolves.toBe('alice');
     await expect(saisie.demander('Mot de passe : ', true)).resolves.toBe(
-      'secret-123',
+      ' secret-123 ',
     );
     saisie.fermer();
     expect(t.affiche()).toBe('Pseudo : Mot de passe : \n');
