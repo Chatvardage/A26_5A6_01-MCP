@@ -135,6 +135,15 @@ npm run bundle
 
 `npm run test:cov` exige 100 % de couverture (instructions, branches, fonctions, lignes). Les tests simulent `fetch` et l'API ; les outils sont testés à travers une vraie session MCP en mémoire (client et serveur du SDK). Seul `src/main.ts`, qui branche le processus, est exclu.
 
+## CI, CD et revue
+
+- **CI** (`.github/workflows/ci.yml`) : sur les PR, les push vers `main` et `develop` et les tags `v*`. Elle lance `npm ci`, l'audit npm (bloquant dès `high`, rapport JSON conservé 7 jours), le lint, Prettier, `build`, `bundle`, un démarrage du bundle (`status` sans session doit répondre 3) et les tests avec 100 % de couverture.
+- **CD** (`.github/workflows/cd.yml`) : après une CI réussie sur un push vers `develop`, publie `chatvardage-mcp.cjs`, `version.json` (version, commit, SHA-256, même format que `ressources/mcp/version.json` du Frontend) et `SHA256SUMS.txt` dans la pré-release `beta-<commit>`. Sur un tag `v*`, le tag doit correspondre à `package.json` et à un commit de `develop` ou `main` ; le bundle est conservé 30 jours en artefact du workflow, sans release GitHub. Le Frontend importe le bundle avec `node scripts/importer-mcp.mjs <dossier du dépôt MCP>`.
+- **Revue** (`.github/workflows/claude-review.yml`) : Claude Code commente chaque PR (sauf `develop` vers `main` et Dependabot), avec le secret `CLAUDE_CODE_OAUTH_TOKEN`.
+- **Discord** (`.github/workflows/discord.yml`) : annonce les push et les PR vers `develop` si le secret `DISCORD_WEBHOOK` existe.
+
+Les jobs tournent sur les runners auto-hébergés désignés par la variable de dépôt `RUNNER_CI` (sinon `ubuntu-latest`), voir le [guide Infra](https://github.com/Chatvardage/A26_5A6_01-Infra/blob/develop/docs/runners-auto-heberges.md).
+
 ## Structure
 
 ```text
