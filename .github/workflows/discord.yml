@@ -32,6 +32,7 @@ jobs:
           EVENT_NAME: ${{ github.event_name }}
           PR_MERGED: ${{ github.event.pull_request.merged }}
         run: |
+          set -euo pipefail
           if [ -z "$DISCORD_WEBHOOK" ]; then
             echo "::warning::DISCORD_WEBHOOK is not configured."
             exit 0
