@@ -37,6 +37,7 @@ jobs:
           cache: npm
       - name: Vérifier la référence et le commit
         run: |
+          set -euo pipefail
           [[ "$COMMIT" =~ ^[0-9a-f]{40}$ ]]
           [[ "$(git rev-parse HEAD)" == "$COMMIT" ]]
           if [[ "$REF" == develop ]]; then
