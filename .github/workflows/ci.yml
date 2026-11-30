@@ -38,7 +38,8 @@ jobs:
       - name: Signaler un rapport non conservé
         if: ${{ !cancelled() && steps.televerser-rapport-0.outcome == 'failure' }}
         run: echo "::warning::Rapport npm-audit non conservé (échec du téléversement des artefacts, par exemple quota GitHub atteint)"
-      - run: rm npm-audit.json
+      - if: ${{ !cancelled() }}
+        run: rm -f npm-audit.json
       - run: npm run lint
       - run: npm run format:check
       - run: npm run build
@@ -46,6 +47,7 @@ jobs:
       - name: Vérifier que le bundle démarre
         run: |
           session=$(mktemp -d)
+          trap 'rm -rf "$session"' EXIT
           set +e
           CHATVARDAGE_MCP_SESSION_DIR="$session" node dist/chatvardage-mcp.cjs status
           code=$?
