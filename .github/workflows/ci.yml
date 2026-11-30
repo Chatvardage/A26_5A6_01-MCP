@@ -1,0 +1,54 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main, develop]
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint-test:
+    runs-on: ${{ fromJSON(vars.RUNNER_CI || '"ubuntu-latest"') }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - id: audit
+        run: npm audit --audit-level=high --json > npm-audit.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        continue-on-error: true
+        id: televerser-rapport-0
+        if: ${{ !cancelled() && steps.audit.outcome != 'skipped' }}
+        with:
+          name: npm-audit
+          path: npm-audit.json
+          if-no-files-found: error
+          retention-days: 7
+      - name: Signaler un rapport non conservé
+        if: ${{ !cancelled() && steps.televerser-rapport-0.outcome == 'failure' }}
+        run: echo "::warning::Rapport npm-audit non conservé (échec du téléversement des artefacts, par exemple quota GitHub atteint)"
+      - run: rm npm-audit.json
+      - run: npm run lint
+      - run: npm run format:check
+      - run: npm run build
+      - run: npm run bundle
+      - name: Vérifier que le bundle démarre
+        run: |
+          session=$(mktemp -d)
+          set +e
+          CHATVARDAGE_MCP_SESSION_DIR="$session" node dist/chatvardage-mcp.cjs status
+          code=$?
+          set -e
+          test "$code" -eq 3
+      - run: npm run test:cov
