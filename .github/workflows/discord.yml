@@ -13,6 +13,8 @@ on:
       - closed
       - reopened
 
+permissions: {}
+
 jobs:
   notify-discord:
     runs-on: ${{ fromJSON(vars.RUNNER_CI || '"ubuntu-latest"') }}
@@ -68,5 +70,5 @@ jobs:
 
           curl --fail --silent --show-error \
             -H "Content-Type: application/json" \
-            -d "$(jq -n --arg content "$MESSAGE" '{content: $content}')" \
+            -d "$(jq -n --arg content "$MESSAGE" '{content: $content, allowed_mentions: {parse: []}}')" \
             "$DISCORD_WEBHOOK"
