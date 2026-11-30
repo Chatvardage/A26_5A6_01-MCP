@@ -174,3 +174,4 @@ Dans la description de PR, résumer les changements, indiquer les tests exécut�
 - **Heredoc `EOF` sans guillemets dans `discord.yml`** (revue de la PR #3) : il doit développer `$COMMIT_MSG`, `$PR_TITLE`, etc. Bash ne réévalue pas la valeur d'une variable développée, et `jq --arg` échappe le JSON ensuite. Même script que les autres dépôts.
 - **Heredocs indentés dans `discord.yml`** (revue de la PR #3) : le bloc YAML `run: |` retire l'indentation commune avant de passer le script à bash ; le message Discord commence donc en colonne 0, comme dans les autres dépôts.
 - **CD sans `npm run build`** (revue de la PR #3) : `npm run bundle` compile `src/main.ts` avec esbuild sans passer par `tsc` ; la CI vérifie déjà les types avant que le CD ne se déclenche.
+- **PR fermée sans fusion annoncée comme « Pull Request » dans Discord** (revue de la PR #3) : script identique à celui des autres dépôts. Le distinguer se fera dans tous les dépôts à la fois, pas seulement ici.
