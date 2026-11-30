@@ -70,5 +70,5 @@ jobs:
 
           curl --fail --silent --show-error \
             -H "Content-Type: application/json" \
-            -d "$(jq -n --arg content "$MESSAGE" '{content: $content, allowed_mentions: {parse: []}}')" \
+            -d "$(jq -n --arg content "$MESSAGE" '{content: ($content | if length > 2000 then .[0:1999] + "…" else . end), allowed_mentions: {parse: []}}')" \
             "$DISCORD_WEBHOOK"
