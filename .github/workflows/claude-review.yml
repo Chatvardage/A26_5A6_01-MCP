@@ -12,6 +12,7 @@ jobs:
   claude-review:
     if: ${{ github.actor != 'dependabot[bot]' && (github.head_ref != 'develop' || github.base_ref != 'main') }}
     runs-on: ${{ fromJSON(vars.RUNNER_CI || '"ubuntu-latest"') }}
+    timeout-minutes: 25
 
     steps:
       - name: Checkout code
