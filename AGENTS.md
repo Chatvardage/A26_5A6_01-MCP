@@ -109,7 +109,7 @@ npm run build
 
 Un agent ne doit pas annoncer que le travail est terminé si une de ces vérifications échoue. Il doit corriger l'erreur ou indiquer clairement ce qui bloque.
 
-**Audit des dépendances** : `npm audit --audit-level=high` (dépendances de dev comprises) fait partie des vérifications ; le dépôt n'a pas encore de CI, elles se lancent à la main. Si un avis `high` ou `critical` sans correctif compatible le bloque, forcer une version corrigée par un `overrides` ciblé dans `package.json` si elle existe ; sinon consigner l'exception dans une section « Limites connues » du README, à créer au besoin (paquet, avis, raison, condition de retrait). Ne pas retirer ni affaiblir l'étape.
+**Audit des dépendances** : `npm audit --audit-level=high` (dépendances de dev comprises) fait partie des vérifications, en CI comme en local. Si un avis `high` ou `critical` sans correctif compatible le bloque, forcer une version corrigée par un `overrides` ciblé dans `package.json` si elle existe ; sinon consigner l'exception dans une section « Limites connues » du README, à créer au besoin (paquet, avis, raison, condition de retrait). Ne pas retirer ni affaiblir l'étape.
 
 ## Couverture obligatoire
 
@@ -179,3 +179,4 @@ Dans la description de PR, résumer les changements, indiquer les tests exécut�
 - **Code de sortie 3 attendu par le test de démarrage** (revue de la PR #3) : c'est le contrat de `status` sans session, que le test fige volontairement. Changer ce code impose de mettre à jour la CI dans le même commit.
 - **Installation de Claude Code en échec : simple avertissement** (revue de la PR #3) : comme dans les autres dépôts, la revue est consultative et ne bloque pas la PR. Le journal de l'étape d'installation indique la cause.
 - **CI : `npm run test:cov` à la place de `npm test`, build avant les tests, Discord sans filtre de robots** (revue de la PR #3) : `test:cov` lance toute la suite avec le seuil de couverture ; l'ordre des étapes et le workflow Discord sont ceux des autres dépôts.
+- **Correctif compatible pris par le verrou, sans `overrides`** (revue de la PR #4) : la règle d'audit ne demande un `overrides` que si aucun correctif compatible n'existe. `cross-spawn` 7.1.2 respecte les plages de ses parents (`^7.0.3` à `^7.0.6`) : le verrou suffit, et `npm install` le garde tant qu'il satisfait ces plages. Un `overrides` figerait la version même après une remontée des parents.
