@@ -167,8 +167,6 @@ src/
 - **Pas de notifications en direct** : un changement fait ailleurs n'est vu qu'au prochain appel d'outil.
 - **Membres du serveur par défaut** : Room-Service n'en liste que ceux qui ont un rôle ; un membre se retrouve toujours par son pseudo.
 - **Rôle Modérateur non signalé** : `get_server_roles` n'indique pas encore quel rôle est le Modérateur protégé (champ `moderateur` de Room-Service) ; une suppression refusée revient comme erreur d'outil.
-- **Pas de CI** : les vérifications ci-dessous se lancent à la main.
-- `npm audit` signale encore des avis de gravité modérée dans les outils de test (`glob`, `minimatch`), sans avis `high` ni `critical`.
 
 ## Documentation centrale
 
