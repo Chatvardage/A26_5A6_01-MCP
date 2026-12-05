@@ -1,7 +1,16 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { apiSimulee, ouvrirSession } from './test-utils/fixtures';
 import { VERSION } from './serveur';
 
 describe('serveur MCP', () => {
+  it('annonce la version de package.json', () => {
+    const paquet = JSON.parse(
+      readFileSync(join(__dirname, '..', 'package.json'), 'utf8'),
+    ) as { version: string };
+    expect(VERSION).toBe(paquet.version);
+  });
+
   it('annonce ses instructions et ses 12 outils avec les bonnes annotations', async () => {
     const session = await ouvrirSession(apiSimulee());
     expect(session.client.getServerVersion()).toEqual({
