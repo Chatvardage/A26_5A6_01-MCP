@@ -88,6 +88,10 @@ describe('résolution des noms', () => {
     ).rejects.toThrow(
       "« personne.inconnue@exemple.test » n'est pas membre du serveur",
     );
+  });
+
+  it('panne de l’annuaire pendant la recherche de pseudo : erreur remontée', async () => {
+    const api = apiSimulee();
     api.rechercherUtilisateurs.mockRejectedValue(new ErreurApi(503, 'panne'));
     await expect(
       trouverMembre(api as unknown as Chatvardage, serveur(), 'bob'),
