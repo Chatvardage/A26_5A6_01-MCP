@@ -35,7 +35,7 @@ export function dependancesParDefaut(): DependancesCli {
   };
 }
 
-export const CODES_CONNEXION = {
+const CODES_CONNEXION = {
   refus: 1,
   identifiants: 5,
   debit: 7,
