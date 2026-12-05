@@ -70,6 +70,21 @@ describe('cli', () => {
     expect(saisie.fermer).toHaveBeenCalled();
   });
 
+  it.each([
+    [401, 5],
+    [429, 7],
+    [503, 8],
+  ])('login refusé par un HTTP %i : code %i', async (statut, code) => {
+    fetchFn.mockResolvedValue(reponse(statut, { erreur: 'refus' }));
+    await expect(executer(['login'], deps)).resolves.toBe(code);
+  });
+
+  it('login sans réseau : code 8', async () => {
+    fetchFn.mockRejectedValue(new Error('réseau coupé'));
+    await expect(executer(['login'], deps)).resolves.toBe(8);
+    expect(ecrit).toEqual(['Chatvardage est injoignable pour le moment.']);
+  });
+
   it('login avec saisie interrompue : message clair, code 1, sans appel réseau', async () => {
     saisie.demander
       .mockReset()
