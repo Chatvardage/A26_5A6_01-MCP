@@ -5,7 +5,7 @@ import {
   Serveur,
   Utilisateur,
 } from './api/chatvardage';
-import { ErreurResolution } from './api/erreurs';
+import { ErreurApi, ErreurResolution } from './api/erreurs';
 
 const FORMAT_UUID =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -80,6 +80,18 @@ export function trouverSalon(serveur: Serveur, reference: string): Salon {
   return salon;
 }
 
+async function rechercherPseudo(
+  api: Chatvardage,
+  pseudo: string,
+): Promise<Utilisateur[]> {
+  try {
+    return await api.rechercherUtilisateurs(pseudo);
+  } catch (erreur) {
+    if (erreur instanceof ErreurApi && erreur.status === 400) return [];
+    throw erreur;
+  }
+}
+
 export async function trouverMembre(
   api: Chatvardage,
   serveur: Serveur,
@@ -88,7 +100,7 @@ export async function trouverMembre(
   const cherche = reference.trim().replace(/^@/, '');
   const candidats = FORMAT_UUID.test(cherche)
     ? await api.pseudos([cherche])
-    : (await api.rechercherUtilisateurs(cherche)).filter(
+    : (await rechercherPseudo(api, cherche)).filter(
         (u) => u.pseudo.toLowerCase() === cherche.toLowerCase(),
       );
   const membres = await api.membresParmi(

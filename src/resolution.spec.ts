@@ -1,5 +1,5 @@
 import { Chatvardage } from './api/chatvardage';
-import { ErreurResolution } from './api/erreurs';
+import { ErreurApi, ErreurResolution } from './api/erreurs';
 import {
   trouverMembre,
   trouverRole,
@@ -72,6 +72,30 @@ describe('résolution des noms', () => {
       trouverMembre(api as unknown as Chatvardage, serveur(), '@Bob'),
     ).resolves.toEqual({ id: 'u1', pseudo: 'bob' });
     expect(api.membresParmi).toHaveBeenCalledWith('srv', ['u1']);
+  });
+
+  it('pseudo refusé par l’annuaire (trop long) : non membre, sans message technique', async () => {
+    const api = apiSimulee();
+    api.rechercherUtilisateurs.mockRejectedValue(
+      new ErreurApi(400, "le paramètre 'q' accepte au plus 20 caractères"),
+    );
+    await expect(
+      trouverMembre(
+        api as unknown as Chatvardage,
+        serveur(),
+        'personne.inconnue@exemple.test',
+      ),
+    ).rejects.toThrow(
+      "« personne.inconnue@exemple.test » n'est pas membre du serveur",
+    );
+  });
+
+  it('panne de l’annuaire pendant la recherche de pseudo : erreur remontée', async () => {
+    const api = apiSimulee();
+    api.rechercherUtilisateurs.mockRejectedValue(new ErreurApi(503, 'panne'));
+    await expect(
+      trouverMembre(api as unknown as Chatvardage, serveur(), 'bob'),
+    ).rejects.toThrow('panne');
   });
 
   it('membre par identifiant, ou non membre', async () => {
