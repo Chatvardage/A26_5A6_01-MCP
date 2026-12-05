@@ -27,6 +27,8 @@ npm run login
 
 Le pseudo (ou le courriel) et le mot de passe sont demandés au terminal ; le mot de passe n'est jamais affiché, ni passé en argument ou en variable d'environnement. Seul le **jeton de rafraîchissement** est conservé, dans `~/.config/chatvardage-mcp/session.json` (dossier 0700, fichier 0600). Le jeton d'accès reste en mémoire et se renouvelle seul ; la session expire 30 jours après la connexion, comme dans les autres clients.
 
+`login` sort avec le code 0 une fois connecté, et sinon avec un code qui dit pourquoi, pour qu'une application l'affiche dans sa langue sans lire le texte : 5 (identifiant ou mot de passe refusé), 7 (trop de tentatives), 8 (Chatvardage injoignable ou en erreur), 1 (tout autre refus, par exemple courriel non vérifié ou saisie interrompue).
+
 `node dist/main.js status` indique si une session est enregistrée (code 0) ou non (code 3). Son seul appel réseau éventuel est la révocation d'un jeton laissé en attente (voir ci-dessous).
 
 Pour fermer la session et révoquer le jeton :

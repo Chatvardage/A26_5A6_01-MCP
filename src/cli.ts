@@ -3,7 +3,7 @@ import { Transport } from '@modelcontextprotocol/sdk/shared/transport.js';
 import { Authentificateur } from './api/authentificateur';
 import { Chatvardage } from './api/chatvardage';
 import { ClientApi } from './api/client';
-import { messageErreur } from './api/erreurs';
+import { ErreurApi, messageErreur } from './api/erreurs';
 import { Fetch } from './api/http';
 import { SessionFichier } from './api/session';
 import { Configuration, lireConfiguration } from './config';
@@ -35,6 +35,23 @@ export function dependancesParDefaut(): DependancesCli {
   };
 }
 
+const CODES_CONNEXION = {
+  refus: 1,
+  identifiants: 5,
+  debit: 7,
+  injoignable: 8,
+} as const;
+
+function codeRefusConnexion(erreur: unknown): number {
+  if (!(erreur instanceof ErreurApi)) return CODES_CONNEXION.refus;
+  if (erreur.status === 401) return CODES_CONNEXION.identifiants;
+  if (erreur.status === 429) return CODES_CONNEXION.debit;
+  if (erreur.status === 0 || erreur.status >= 500) {
+    return CODES_CONNEXION.injoignable;
+  }
+  return CODES_CONNEXION.refus;
+}
+
 export async function executer(
   args: string[],
   deps: DependancesCli,
@@ -57,7 +74,7 @@ export async function executer(
       return 0;
     } catch (erreur) {
       deps.ecrire(messageErreur(erreur));
-      return 1;
+      return codeRefusConnexion(erreur);
     } finally {
       saisie.fermer();
     }
