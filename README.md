@@ -172,4 +172,4 @@ src/
 
 ## Documentation centrale
 
-Infra est la référence du démarrage complet, des architectures et des contrats. Le guide du service est [`docs/services/MCP.md`](https://github.com/Chatvardage/A26_5A6_01-Infra/blob/feature/role-serveur-custom/docs/services/MCP.md). Le contrat des rôles est décrit dans [`docs/services/Room-Service.md`](https://github.com/Chatvardage/A26_5A6_01-Infra/blob/feature/role-serveur-custom/docs/services/Room-Service.md) (branche `feature/role-serveur-custom` tant qu’elle n’est pas fusionnée).
+Infra est la référence du démarrage complet, des architectures et des contrats. Le guide du service est [`docs/services/MCP.md`](https://github.com/Chatvardage/A26_5A6_01-Infra/blob/develop/docs/services/MCP.md). Le contrat des rôles est décrit dans [`docs/services/Room-Service.md`](https://github.com/Chatvardage/A26_5A6_01-Infra/blob/develop/docs/services/Room-Service.md) (branche `feature/role-serveur-custom` tant qu’elle n’est pas fusionnée).
