@@ -1,0 +1,88 @@
+name: CD
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: cd-${{ github.event.workflow_run.head_sha }}
+  cancel-in-progress: false
+
+jobs:
+  bundle:
+    if: >-
+      ${{ github.event.workflow_run.conclusion == 'success'
+          && github.event.workflow_run.event == 'push'
+          && github.event.workflow_run.head_repository.full_name == github.repository
+          && (github.event.workflow_run.head_branch == 'develop'
+              || startsWith(github.event.workflow_run.head_branch, 'v')) }}
+    runs-on: ${{ fromJSON(vars.RUNNER_CI || '"ubuntu-latest"') }}
+    timeout-minutes: 15
+    env:
+      REF: ${{ github.event.workflow_run.head_branch }}
+      COMMIT: ${{ github.event.workflow_run.head_sha }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          node-version: 22
+          cache: npm
+      - name: Vérifier la référence et le commit
+        run: |
+          set -euo pipefail
+          [[ "$COMMIT" =~ ^[0-9a-f]{40}$ ]]
+          [[ "$(git rev-parse HEAD)" == "$COMMIT" ]]
+          if [[ "$REF" == develop ]]; then
+            git merge-base --is-ancestor "$COMMIT" refs/remotes/origin/develop
+          else
+            [[ "$REF" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+            [[ "$(git rev-parse "refs/tags/$REF^{commit}")" == "$COMMIT" ]]
+            version=$(node -p "require('./package.json').version")
+            [[ "v$version" == "$REF" ]]
+            git merge-base --is-ancestor "$COMMIT" refs/remotes/origin/develop ||
+              git merge-base --is-ancestor "$COMMIT" refs/remotes/origin/main
+          fi
+      - run: npm ci
+      - run: npm run bundle
+      - name: Tracer le bundle
+        run: |
+          set -euo pipefail
+          mkdir -p publication
+          cp dist/chatvardage-mcp.cjs publication/
+          version=$(node -p "require('./package.json').version")
+          sha=$(sha256sum publication/chatvardage-mcp.cjs | cut -d' ' -f1)
+          jq -n --arg version "$version" --arg commit "${COMMIT:0:7}" --arg sha256 "$sha" \
+            '{version: $version, commit: $commit, sha256: $sha256}' > publication/version.json
+          (cd publication && sha256sum chatvardage-mcp.cjs version.json > SHA256SUMS.txt)
+      - name: Publier le bundle en pré-release
+        if: ${{ github.event.workflow_run.head_branch == 'develop' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.event.workflow_run.id }}
+        run: |
+          set -euo pipefail
+          tag="beta-$COMMIT"
+          fichiers=(publication/chatvardage-mcp.cjs publication/version.json publication/SHA256SUMS.txt)
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$tag" --repo "$GITHUB_REPOSITORY" --clobber "${fichiers[@]}"
+          else
+            gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "$COMMIT" \
+              --prerelease --latest=false --title "Chatvardage MCP BETA ${COMMIT:0:12}" \
+              --notes "Commit $COMMIT · $RUN_URL" \
+              "${fichiers[@]}"
+          fi
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: ${{ github.event.workflow_run.head_branch != 'develop' }}
+        with:
+          name: chatvardage-mcp-${{ github.event.workflow_run.head_branch }}
+          path: publication/
+          if-no-files-found: error
+          retention-days: 30
